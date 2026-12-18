@@ -1,3 +1,19 @@
+# bmac-core
+
+This fork is the engine of [bmac](https://github.com/Riftal-Games/bmac). It is upstream
+[mcpelauncher-manifest](https://github.com/minecraft-linux/mcpelauncher-manifest) `ng` plus:
+
+- submodule pins moved to newer upstream commits, and
+- patches to submodules, kept as files under `patches/<submodule path>/` because the submodules are not forked.
+
+After cloning, run `./bmac-prepare.sh` before configuring the build. It checks the submodules out from their
+upstream repositories and applies the patches. Each patch file starts with what it changes and why.
+
+To change a patch: edit the file in the prepared submodule, then write `git diff` of that submodule over the
+patch file, keeping its description. One concern per patch file.
+
+Upstream's README follows.
+
 # mcpelauncher
 
 An unstable unofficial launcher for the Android version of Minecraft: Bedrock Edition on linux and macOS.
