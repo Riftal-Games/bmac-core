@@ -1,16 +1,81 @@
 # bmac-core
 
-This fork is the engine of [bmac](https://github.com/Riftal-Games/bmac). It is upstream
-[mcpelauncher-manifest](https://github.com/minecraft-linux/mcpelauncher-manifest) `ng` plus:
+bmac-core is the engine of [bmac](https://github.com/Riftal-Games/bmac), a macOS launcher for Minecraft: Bedrock
+Edition. It loads the Android version of the game and runs it in a window. bmac starts it as a separate process;
+the two share no code.
 
-- submodule pins moved to newer upstream commits, and
-- patches to submodules, kept as files under `patches/<submodule path>/` because the submodules are not forked.
+It is a fork of [minecraft-linux/mcpelauncher-manifest](https://github.com/minecraft-linux/mcpelauncher-manifest)
+(branch `ng`). Almost everything here is the work of the mcpelauncher authors and contributors. Upstream's
+[README](https://github.com/minecraft-linux/mcpelauncher-manifest#readme) has its system requirements, supported
+game versions and known bugs.
 
-After cloning, run `./bmac-prepare.sh` before configuring the build. It checks the submodules out from their
-upstream repositories and applies the patches. Each patch file starts with what it changes and why.
+This project is unofficial. It is not affiliated with, endorsed by or supported by Mojang or Microsoft. It
+contains no game files: you need your own copy of the game.
 
-To change or add a patch, work on commits in the prepared submodule, so two patches that touch one file stay
-separate. One concern per patch file.
+## What the fork adds
+
+The target is macOS on Apple silicon (arm64). Other platforms are not built or tested here.
+
+- Submodule pins for `mcpelauncher-core`, `libc-shim` and `mcpelauncher-client` moved to newer upstream commits,
+  which game 1.26.x needs.
+- `bmac-prepare.sh`, which checks the submodules out from their upstream repositories and applies the patches.
+- Patches to submodules, kept as files under [`patches/<submodule path>/`](patches) because the submodules are not
+  forked. Each file starts with what it changes and why:
+
+| Patch | What it does |
+|---|---|
+| `mcpelauncher-linker/bionic/01-writable-segment-page-rounding` | Stops the linker taking the execute permission from code that follows a writable segment on 16 KiB pages; 1.26.x libraries crashed while loading |
+| `mcpelauncher-client/01-get-total-space` | Implements `MainActivity.getTotalSpace`, so the game no longer sees an empty disk and can create a world |
+| `mcpelauncher-core/01-webrtc-ifaddrs-hook-names`, `mcpelauncher-client/02-webrtc-debug-names` | Finds the hooked WebRTC functions under their 1.26 name (`webrtc::` instead of `rtc::`) |
+| `libc-shim/01-macos-condvar-monotonic-clock` | Makes timed waits on monotonic condition variables wait on macOS instead of returning at once |
+| `mcpelauncher-client/03-httpclient-jni-binding` | Binds the HTTP JNI entry points to the game's own `libHttpClient`, so HTTP requests complete on 1.26.x |
+| `mcpelauncher-client/04-window-title` | Adds `--window-title` (`-wt`) for the game window's title |
+| `mcpelauncher-client/05-menubar-flag` | Hides the in-window menu bar unless `--menubar` (`-mb`) is given |
+
+bmac's [docs/upstream/patches.md](https://github.com/Riftal-Games/bmac/blob/main/docs/upstream/patches.md) lists
+every change with its commit and the reason in full.
+
+## Tested game versions
+
+On macOS arm64, 1.21.72.01 and 1.26.71.1 each start and load a world.
+
+1.26.71.1 also needs files that are not in this repository: a compatibility mod, two replacement libraries and the
+ANGLE and MoltenVK graphics libraries. bmac's
+[ADR-011](https://github.com/Riftal-Games/bmac/blob/main/docs/decisions/ADR-011-latest-release-run.md) and
+[ADR-013](https://github.com/Riftal-Games/bmac/blob/main/docs/decisions/ADR-013-libmaesdk-substitute.md) describe
+them. They are provided on the bmac side.
+
+## Build on macOS
+
+Needs Xcode's command line tools and Homebrew `cmake`, `ninja` and `openssl@3`.
+
+```sh
+git clone https://github.com/Riftal-Games/bmac-core
+cd bmac-core
+./bmac-prepare.sh
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DBUILD_UI=OFF -DBUILD_WEBVIEW=OFF -DENABLE_QT_ERROR_UI=OFF \
+  -DMSA_DAEMON_PATH=. -DXAL_WEBVIEW_QT_PATH=. \
+  -DUSE_OWN_CURL=ON \
+  -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+ninja -C build mcpelauncher-client
+```
+
+A plain `git submodule update` fails in a clone of this fork, because upstream's relative submodule URLs resolve
+against the fork's owner; `bmac-prepare.sh` handles that. Running it again changes nothing.
+
+The client is `build/mcpelauncher-client/mcpelauncher-client`. How to start a game with it, and where the graphics
+libraries go, is in bmac's
+[docs/upstream/core-build.md](https://github.com/Riftal-Games/bmac/blob/main/docs/upstream/core-build.md) and
+[client-cli.md](https://github.com/Riftal-Games/bmac/blob/main/docs/upstream/client-cli.md).
+
+## Changing a patch
+
+Work on commits in the prepared submodule, so two patches that touch one file stay separate. One concern per
+patch file.
 
 1. With the submodule at its pinned commit and no patch applied, apply and commit each patch in name order
    (`git apply --index`), with the patch's description as the commit message.
@@ -21,62 +86,6 @@ separate. One concern per patch file.
 That is the content `git format-patch` writes, without its mail header, which would put the committer's name and
 address into the patch file.
 
-Upstream's README follows.
+## Licence
 
-# mcpelauncher
-
-An unstable unofficial launcher for the Android version of Minecraft: Bedrock Edition on linux and macOS.
-
-# UI
-
-The User Interface to login, download and manage Versions can be found [here](https://github.com/minecraft-linux/mcpelauncher-ui-manifest)
-
-# System Requirements
-
-> [!WARNING]
-> Once the new OpenGL ES 3.1 system requirement for "Vibrant Visuals" aka "Deferred Technical Preview" of 31. March 2025 no longer allow the game to start using classic "Fancy" Graphics on OpenGL ES 3.0 the **macOS port Minecraft updates are going to be on hold**
-
-Operating System|Architecture|Requirements|Minecraft Versions
----|---|---|---
-linux glibc|x86|Intel or Amd CPU with SSSE3 Instruction Set and OpenGL ES 2.0 or newer.|1.13.0 - 1.20.20
-linux glibc|x86|Intel or Amd CPU with SSSE3 Instruction Set and OpenGL ES 3.0 or newer.|1.13.0 - 1.21.73
-macOS 10.10 - 10.14|x86|Intel or Amd CPU with SSSE3 Instruction Set.|1.13.0 - 1.16.1X
-linux glibc|x86_64|Intel or Amd CPU with SSSE3, SSE4.1, SSE4.2,  POPCNT Instruction Sets and OpenGL ES 2.0 or newer.|1.13.0 - 1.20.20
-linux glibc|x86_64|Intel or Amd CPU with SSSE3, SSE4.1, SSE4.2, POPCNT Instruction Sets and OpenGL ES 3.0 or newer.|1.13.0 - 1.21.73
-macOS 10.10 - latest|x86_64|Intel or Amd CPU with SSSE3, SSE4.1, SSE4.2 and POPCNT Instruction Sets. Rosetta 2 worked in macOS 11 and 12, but no longer in macOS 13|1.13.0 - 1.21.73
-linux glibc|arm32|armv7 CPU, pulseaudio and OpenGL ES 2.0 or newer|1.13.0 - 1.18.10
-linux glibc|arm64|armv7 CPU, pulseaudio and OpenGL ES 3.0 or newer|1.13.0 - 1.21.73
-linux glibc|arm64|armv8 CPU, pulseaudio and OpenGL ES 2.0 or newer|1.13.0 - 1.20.20
-linux glibc|arm64|armv8 CPU, pulseaudio and OpenGL ES 3.0 or newer|1.13.0 - 1.21.73
-macOS 11.0 - latest|arm64|apple m series CPU (Experimental, modding limitations)|1.19.70 - 1.21.73
-
-## Versions 1.20.30+ will not have hardware rendering on older hardware (GLES 3.0 is now required)
-
-Read Issue https://github.com/minecraft-linux/mcpelauncher-manifest/issues/933 to force software rendering to be able to run them anyway
-
-For mesa3d this would be defining `LIBGL_ALWAYS_SOFTWARE` to `1` of the launcher process. Alternatively you can replace your libEGl drivers with <https://github.com/google/angle/> and tell it to use the swiftshader backend.
-
-# Important Minecraft Version specific Bugs
-
-Minecraft Version|Bug Description
----|---
-1.13.0 - 1.16.1X|Xbox login doesn't work. It is working in previous Versions of this Launcher.
-1.16.20 - latest|No sound for macOS x86 launcher without compiling yourself with pulseaudio
-1.16.210 - 1.17.4X|Crafting is broken on x86 and x86_64 based devices
-1.16.210 - 1.17.4X|Textures are off by one on x86 and x86_64 based devices, enable texture patch in profile settings to mitigate this Bug
-1.16.210 - 1.17.4X|World Corruption while next to water
-1.18.30 - latest|The armv7 port might not work correctly
-1.19.50 - latest|You cannot sprint while diagonal strafing on Intel cpu (see [MCPE-170810](https://bugs.mojang.com/browse/MCPE-170810))
-all|You are unable to receive Xbox live game invites
-all|You may be unable to join worlds hosted by this launcher using Xbox live friends joining
-
-# Wiki
-
-Please check our wiki https://minecraft-linux.github.io for information about compiling or installing this launcher.
-The old wiki of readthedocs is obsolete.
-
-# Nightly Prebuilds
-
-[AppImage (Deprecated) and DMG Files](https://github.com/minecraft-linux/mcpelauncher-manifest/releases/tag/nightly)
-[Debian, Ubuntu and Fedora Packages (ca. 1-24h delay)](https://github.com/minecraft-linux/pkg?tab=readme-ov-file#nightly)
-[flatpak install flathub-beta io.mrarm.mcpelauncher (ca. 1-24h delay)](https://discourse.flathub.org/t/how-to-use-flathub-beta/2111)
+GPL-3.0, the same as upstream; see [LICENSE](LICENSE). The submodules carry their own licences.
