@@ -1,7 +1,7 @@
 Add --window-title (-wt): the title of the game window.
 
-The title was fixed to "Minecraft". bmac passes the profile's name, so two profiles' windows can be told
-apart; without the flag the title is unchanged.
+The title was fixed to "Minecraft". The flag is for bmac to pass the profile's name, so two profiles' windows
+can be told apart; without the flag the title is unchanged.
 
 diff --git a/src/fake_looper.cpp b/src/fake_looper.cpp
 index 9fcf9e9..e9aab6d 100644

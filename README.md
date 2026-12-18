@@ -37,13 +37,14 @@ every change with its commit and the reason in full.
 
 ## Tested game versions
 
-On macOS arm64, 1.21.72.01 and 1.26.71.1 each start and load a world.
+In testing on macOS arm64, 1.21.72.01 and 1.26.71.1 start and load a world; neither is a supported release yet.
 
 1.26.71.1 also needs files that are not in this repository: a compatibility mod, two replacement libraries and the
 ANGLE and MoltenVK graphics libraries. bmac's
 [ADR-011](https://github.com/Riftal-Games/bmac/blob/main/docs/decisions/ADR-011-latest-release-run.md) and
 [ADR-013](https://github.com/Riftal-Games/bmac/blob/main/docs/decisions/ADR-013-libmaesdk-substitute.md) describe
-them. They are provided on the bmac side.
+them. Neither this repository nor bmac contains them: they come from the user's own downloads or are built on
+the user's machine.
 
 ## Build on macOS
 
@@ -83,8 +84,8 @@ patch file.
 3. Write every commit after the pinned one back to its file, in the same order:
    `git show --format=%B <commit> | cat -s > patches/<submodule path>/<nn>-<name>.patch`.
 
-That is the content `git format-patch` writes, without its mail header, which would put the committer's name and
-address into the patch file.
+That is the commit message and diff, without `git format-patch`'s header and stats; the header would put the
+committer's name and address into the patch file.
 
 ## Licence
 
