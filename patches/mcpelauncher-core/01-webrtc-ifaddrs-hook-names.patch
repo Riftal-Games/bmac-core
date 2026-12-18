@@ -1,0 +1,22 @@
+Replace getifaddrs and freeifaddrs under the webrtc:: namespace as well as rtc::.
+
+The replacement is applied by mangled name. Game 1.26.71.1 renamed the namespace, which silently dropped
+it and left the game without a list of network interfaces.
+
+diff --git a/src/minecraft_utils.cpp b/src/minecraft_utils.cpp
+index 2a82dea..ef046e9 100644
+--- a/src/minecraft_utils.cpp
++++ b/src/minecraft_utils.cpp
+@@ -657,10 +657,12 @@ void* MinecraftUtils::loadMinecraftLib(void* showMousePointerCallback, void* hid
+     auto bgetifaddrs = linker::dlsym(libc, "getifaddrs");
+     if(bgetifaddrs) {
+         hooks.emplace_back(mcpelauncher_hook_t{"_ZN3rtc10getifaddrsEPP7ifaddrs", bgetifaddrs});
++        hooks.emplace_back(mcpelauncher_hook_t{"_ZN6webrtc10getifaddrsEPP7ifaddrs", bgetifaddrs});
+     }
+     auto bfreeifaddrs = linker::dlsym(libc, "freeifaddrs");
+     if(bfreeifaddrs) {
+         hooks.emplace_back(mcpelauncher_hook_t{"_ZN3rtc11freeifaddrsEP7ifaddrs", bfreeifaddrs});
++        hooks.emplace_back(mcpelauncher_hook_t{"_ZN6webrtc11freeifaddrsEP7ifaddrs", bfreeifaddrs});
+     }
+     if(ReadEnvFlag("MCPELAUNCHER_DISABLE_TELEMETRY", false)) {
+         hooks.emplace_back(mcpelauncher_hook_t{"_ZN9Microsoft12Applications6Events19TelemetrySystemBase5startEv", (void*)+[]() {
