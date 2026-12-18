@@ -1,0 +1,59 @@
+Hide the in-window menu bar unless --menubar (-mb) is given.
+
+The "File Mods View Video Help" strip is the launcher's own developer UI drawn over the game. bmac starts
+the game for players, so it stays off by default; with the flag the client settings file's enable_menubar
+decides, as before.
+
+diff --git a/src/imgui_ui.cpp b/src/imgui_ui.cpp
+index 3bf28d5..5dea7bb 100644
+--- a/src/imgui_ui.cpp
++++ b/src/imgui_ui.cpp
+@@ -19,6 +19,7 @@
+ #include <sstream>
+ #include "window_callbacks.h"
+ #include "core_patches.h"
++#include "main.h"
+ #include <mutex>
+ #include <mcpelauncher/linker.h>
+ 
+@@ -613,7 +614,7 @@ void ImGuiUIDrawFrame(GameWindow* window) {
+         ImGui::SetNextFrameWantCaptureKeyboard(true);
+     }
+     static bool lastwantfocusnextframe = false;
+-    if(Settings::enable_menubar && showMenuBar && (autoShowMenubar || wantfocusnextframe) && ImGui::BeginMainMenuBar())
++    if(options.showMenubar && Settings::enable_menubar && showMenuBar && (autoShowMenubar || wantfocusnextframe) && ImGui::BeginMainMenuBar())
+ 
+     {
+         menuFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
+diff --git a/src/main.cpp b/src/main.cpp
+index b577021..ac0c031 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -166,6 +166,7 @@ int main(int argc, char* argv[]) {
+     argparser::arg<bool> resetSettings(p, "--reset-settings", "-gs", "Save the default Settings", false);
+     argparser::arg<bool> freeOnly(p, "--free-only", "-f", "Only allow starting free versions", false);
+     argparser::arg<bool> emulateTouch(p, "--emulate-touch", "-et", "Emulate touch with mouse", false);
++    argparser::arg<bool> showMenubar(p, "--menubar", "-mb", "Show the launcher's in-window menu bar (for developers)", false);
+     argparser::arg<std::vector<std::string>> mods(p, "--mods", "-m", "Additional directories to load mods from split by ','");
+ 
+     if(!p.parse(argc, (const char**)argv))
+@@ -182,6 +183,7 @@ int main(int argc, char* argv[]) {
+     options.graphicsApi = forceEgl.get() ? GraphicsApi::OPENGL_ES2 : GraphicsApi::OPENGL;
+     options.useStdinImport = stdinImpt;
+     options.emulateTouch = emulateTouch;
++    options.showMenubar = showMenubar;
+     std::vector<std::string> modDirs;
+     for(auto&& m : mods.get()) {
+         for(size_t i = 0; i < m.length();) {
+diff --git a/src/main.h b/src/main.h
+index 87a2089..e44a91d 100644
+--- a/src/main.h
++++ b/src/main.h
+@@ -8,6 +8,7 @@ struct LauncherOptions {
+     int windowWidth, windowHeight;
+     bool useStdinImport;
+     bool emulateTouch;
++    bool showMenubar;
+     GraphicsApi graphicsApi;
+     std::string importFilePath;
+     std::string sendUri;
