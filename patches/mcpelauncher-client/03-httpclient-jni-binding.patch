@@ -6,17 +6,20 @@ handle, the PlayFab copy won, so responses went to a copy that never made the re
 ever completed: the game stayed signing in and timed out joining its own world.
 
 diff --git a/src/main.cpp b/src/main.cpp
-index 74ded52..254442e 100644
+index 74ded52..ddab336 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -636,7 +636,16 @@ Hardware	: Qualcomm Technologies, Inc MSM8998
+@@ -636,7 +636,19 @@ Hardware	: Qualcomm Technologies, Inc MSM8998
      Log::info("Launcher", "Initializing JNI");
  
      FakeLooper::setJniSupport(&support);
 +    // Releases that ship libHttpClient as its own library also ship a PlayFab library with a second copy of the
 +    // same JNI entry points, listed earlier in the game's dependencies. The Java HTTP classes belong to the
 +    // game's libHttpClient, so its entry points must win or no HTTP call made through it ever completes.
-+    static void* httpClientLib = linker::dlopen("libHttpClient.Android.so", 0);
++    // Only a copy the game itself loaded counts. The linker takes bionic's flag values, and bionic's RTLD_NOLOAD
++    // is not the host's on macOS.
++    constexpr int bionicNoLoad = 0x4;
++    static void* httpClientLib = linker::dlopen("libHttpClient.Android.so", bionicNoLoad);
      support.registerMinecraftNatives(+[](const char* sym) {
 +        if(httpClientLib != nullptr && strncmp(sym, "Java_com_xbox_httpclient_", 25) == 0) {
 +            if(void* own = linker::dlsym(httpClientLib, sym)) {
