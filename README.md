@@ -9,8 +9,17 @@ This fork is the engine of [bmac](https://github.com/Riftal-Games/bmac). It is u
 After cloning, run `./bmac-prepare.sh` before configuring the build. It checks the submodules out from their
 upstream repositories and applies the patches. Each patch file starts with what it changes and why.
 
-To change a patch: edit the file in the prepared submodule, then write `git diff` of that submodule over the
-patch file, keeping its description. One concern per patch file.
+To change or add a patch, work on commits in the prepared submodule, so two patches that touch one file stay
+separate. One concern per patch file.
+
+1. With the submodule at its pinned commit and no patch applied, apply and commit each patch in name order
+   (`git apply --index`), with the patch's description as the commit message.
+2. Amend the commit of the patch you change, or add a commit for a new one.
+3. Write every commit after the pinned one back to its file, in the same order:
+   `git show --format=%B <commit> | cat -s > patches/<submodule path>/<nn>-<name>.patch`.
+
+That is the content `git format-patch` writes, without its mail header, which would put the committer's name and
+address into the patch file.
 
 Upstream's README follows.
 

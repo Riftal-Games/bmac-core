@@ -4,7 +4,7 @@ Game 1.26.71.1 renamed the namespace, so the lookups by mangled name found nothi
 nothing.
 
 diff --git a/src/main.cpp b/src/main.cpp
-index fcd6404..254442e 100644
+index fcd6404..74ded52 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -575,10 +575,16 @@ Hardware	: Qualcomm Technologies, Inc MSM8998
