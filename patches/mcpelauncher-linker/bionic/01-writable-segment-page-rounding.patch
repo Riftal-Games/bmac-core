@@ -1,0 +1,19 @@
+Round the end of a writable segment's remap up to the 16 KiB host page, not one page past it.
+
+On macOS arm64 the linker remaps each writable segment on 16 KiB boundaries. An end that is already on a
+boundary was moved one page further, so a code segment placed right after the data lost its execute
+permission. Game 1.26.x libraries have that layout and crashed while loading.
+
+diff --git a/linker/linker_phdr.cpp b/linker/linker_phdr.cpp
+index 6688845de..d9abf85e2 100644
+--- a/linker/linker_phdr.cpp
++++ b/linker/linker_phdr.cpp
+@@ -677,7 +677,7 @@ bool ElfReader::LoadSegments() {
+     int prot = PFLAGS_TO_PROT(phdr->p_flags);
+     if(prot & PROT_WRITE) {
+       auto my_seg_page_start = seg_page_start & ~(4 * 4096 - 1);
+-      auto myseg_page_end = (seg_page_end + 4 * 4096) & ~(4 * 4096 - 1);
++      auto myseg_page_end = (seg_page_end + 4 * 4096 - 1) & ~(4 * 4096 - 1);
+       size_t seg_size = myseg_page_end - my_seg_page_start;
+       void* seg_addr = mmap(reinterpret_cast<void*>(my_seg_page_start), seg_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+       if (seg_addr == MAP_FAILED) {
