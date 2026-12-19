@@ -33,6 +33,7 @@ bmac's changes are ordinary commits on the `bmac` branch of the submodule they b
 | | Adds `--window-title` (`-wt`) for the game window's title |
 | | Hides the in-window menu bar unless `--menubar` (`-mb`) is given |
 | | Reads the sign-in window's output to the end, so a long sign-in result is not cut |
+| | Quits the game on SIGTERM through the activity's pause, stop and destroy callbacks, instead of dropping the signal |
 | [mcpelauncher-core](https://github.com/Riftal-Games/mcpelauncher-core) | Replaces `getifaddrs` and `freeifaddrs` under their 1.26 name (`webrtc::` instead of `rtc::`) |
 | [libc-shim](https://github.com/Riftal-Games/libc-shim) | Makes timed waits on monotonic condition variables wait on macOS instead of returning at once |
 
