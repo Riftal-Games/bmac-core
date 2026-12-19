@@ -18,7 +18,7 @@ The target is macOS on Apple silicon (arm64). Other platforms are not built or t
 support libraries (`mcpelauncher-linux-bin`) are not part of this repository.
 
 Every submodule comes from [Riftal-Games](https://github.com/Riftal-Games), where bmac maintains its own copy of
-each one; nothing is fetched from the upstream owners. Each of those repositories says in its README which project
+each one; no submodule is fetched from the upstream owners. Each of those repositories says in its README which project
 it comes from and what licence that project states.
 
 bmac's changes are ordinary commits on the `bmac` branch of the submodule they belong to:
