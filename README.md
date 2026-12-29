@@ -38,6 +38,7 @@ bmac's changes are ordinary commits on the `bmac` branch of the submodule they b
 | | Passes the stack arguments of `glCopyImageSubData` to the host in macOS's layout, so the game's texture copies are no longer empty on Apple silicon |
 | | Does the same for `glBlitFramebuffer`, `glTexSubImage3D` and `glCompressedTexSubImage3D`, which the host refused with a GL error |
 | | Takes three upstream commits newer than the fork's base: a form of `doRequestAsync` the 27.0 betas call, the newer text input only from 1.26.50 on, and no more dump of all Java classes when the mouse pointer is released |
+| | Takes keyboard and mouse input from a local socket when started with `--input-socket` (`-is`), so another program of the same user can play while the window is behind others |
 | [mcpelauncher-core](https://github.com/Riftal-Games/mcpelauncher-core) | Replaces `getifaddrs` and `freeifaddrs` under their 1.26 name (`webrtc::` instead of `rtc::`) |
 | | Takes three upstream commits newer than the fork's base: the 26.70 start-up fault repair answers SIGSEGV only, and the Linux repairs sit beside it in the crash handler |
 | [libc-shim](https://github.com/Riftal-Games/libc-shim) | Makes timed waits on monotonic condition variables wait on macOS instead of returning at once |
